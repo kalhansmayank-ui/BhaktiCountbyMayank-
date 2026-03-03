@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>BhaktiCount</title>
+    
+    <!-- Dynamic PWA Manifest Link -->
+    <link id="manifest-link" rel="manifest" href="">
+    
+    <!-- Fonts and Icons -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        :root {
+            --primary: #f97316;       
+            --primary-dark: #ea580c;
+            --primary-light: #fdba74;
+            --primary-glow: rgba(249, 115, 22, 0.3);
+            
+            --bg-color: #f8fafc;
+            --card-bg: #ffffff;
+            --text-main: #0f172a;
+            --text-sec: #64748b;
+            
+            --border: #e2e8f0;
+            --nav-bg: rgba(255, 255, 255, 0.85);
+            --shadow: 0 10px 40px -10px rgba(0, 0, 0, 0.08);
+            --shadow-btn: 0 10px 25px -5px var(--primary-glow);
+            --danger: #ef4444;
+            --danger-glow: rgba(239, 68, 68, 0.3);
+        }
+
+        .dark-mode {
+            --primary: #f97316;
+            --primary-dark: #ea580c;
+            --primary-light: #c2410c;
+            --primary-glow: rgba(249, 115, 22, 0.15);
+            
+            --bg-color: #0f172a;      
+            --card-bg: #1e293b;
+            --text-main: #f8fafc;
+            --text-sec: #94a3b8;
+            
+            --border: #334155;
+            --nav-bg: rgba(30, 41, 59, 0.85);
+            --shadow: 0 10px 40px -10px rgba(0, 0, 0, 0.5);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Poppins', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background: var(--bg-color);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+            transition: background 0.4s ease, color 0.4s ease;
+        }
+
+        /* ----------------------------------
+           1. SPLASH SCREEN & ANIMATION
+           ---------------------------------- */
+        #splash {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(135deg, #1e293b, #0f172a);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            z-index: 9999;
+            transition: opacity 0.8s ease, transform 0.8s ease;
+        }
+
+        .splash-brand {
+            font-size: 46px;
+            font-weight: 800;
+            letter-spacing: -1px;
+            background: linear-gradient(to right, #ffffff, #fdba74, #ffffff);
+            background-size: 200% auto;
+            color: transparent;
+            -webkit-background-clip: text;
+            animation: textShine 2.5s linear infinite, scaleUp 1.2s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+        }
+
+        .splash-subtitle {
+            font-size: 14px;
+            font-weight: 400;
+            color: #94a3b8;
+            margin-top: 10px;
+            opacity: 0;
+            animation: fadeInSub 1s ease 0.8s forwards;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+        }
+
+        @keyframes textShine { to { background-position: 200% center; } }
+        @keyframes scaleUp { 
+            0% { transform: scale(0.8) translateY(20px); opacity: 0; filter: blur(10px); } 
+            100% { transform: scale(1) translateY(0); opacity: 1; filter: blur(0); } 
+        }
+        @keyframes fadeInSub { to { opacity: 1; transform: translateY(0); } }
+
+        /* ----------------------------------
+           2. LAYOUT & SCREENS
+           ---------------------------------- */
+        .screen { display: none; flex-grow: 1; padding: 25px 20px 100px; }
+        .screen.active { display: flex; flex-direction: column; animation: slideUp 0.5s cubic-bezier(0.16, 1, 0.3, 1); }
+
+        @keyframes slideUp { 
+            from { opacity: 0; transform: translateY(20px); } 
+            to { opacity: 1; transform: translateY(0); } 
+        }
+
+        /* ----------------------------------
+           3. AUTHENTICATION UI
+           ---------------------------------- */
+        .auth-container {
+            margin: auto; width: 100%; max-width: 380px;
+            background: var(--card-bg); padding: 40px 30px;
+            border-radius: 28px; box-shadow: var(--shadow);
+            text-align: center; border: 1px solid var(--border);
+        }
+        .auth-container h2 { margin-bottom: 25px; font-weight: 700; color: var(--text-main); font-size: 26px; }
+        
+        .input-group { position: relative; margin-bottom: 15px; }
+        .input-group i { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); color: var(--text-sec); }
+        
+        input {
+            width: 100%; padding: 15px 15px 15px 45px;
+            border: 2px solid transparent; border-radius: 14px;
+            background: var(--bg-color); color: var(--text-main);
+            font-size: 15px; outline: none; transition: 0.3s;
+            font-weight: 500;
+        }
+        input::placeholder { color: var(--text-sec); font-weight: 400; }
+        input:focus { border-color: var(--primary); background: transparent; }
+        
+        .btn {
+            width: 100%; padding: 15px; margin-top: 10px;
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: white; border: none; border-radius: 14px; 
+            font-size: 16px; font-weight: 600; letter-spacing: 0.5px;
+            cursor: pointer; transition: all 0.2s; box-shadow: var(--shadow-btn);
+        }
+        .btn:active { transform: scale(0.96); box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        
+        .auth-switch { margin-top: 20px; color: var(--primary); font-size: 14px; font-weight: 600; cursor: pointer; }
+        .error-msg { color: var(--danger); font-size: 13px; margin: 10px 0; display: none; background: rgba(239, 68, 68, 0.1); padding: 10px; border-radius: 8px;}
+
+        /* ----------------------------------
+           4. HEADER & TOP BAR
+           ---------------------------------- */
+        header { display: flex; justify-content: space-between; align-items: center; padding: 15px 25px; background: transparent; }
+        .greeting { font-size: 22px; font-weight: 700; color: var(--text-main); letter-spacing: -0.5px; }
+        .greeting span { color: var(--primary); }
+        .streak { background: var(--card-bg); padding: 8px 14px; border-radius: 20px; display: flex; align-items: center; gap: 6px; font-weight: 700; color: var(--text-main); box-shadow: var(--shadow); border: 1px solid var(--border); font-size: 14px; }
+        .fire-icon { animation: flicker 1.5s infinite alternate; color: #f97316; font-size: 16px; }
+
+        @keyframes flicker { 0% { opacity: 0.8; transform: scale(0.9); } 100% { opacity: 1; transform: scale(1.1); } }
+
+        /* ----------------------------------
+           5. MAIN COUNTER UI
+           ---------------------------------- */
+        .mantra-selector {
+            width: 100%; padding: 16px; border-radius: 16px; border: 1px solid var(--border);
+            background: var(--card-bg); color: var(--text-main); margin-bottom: 30px; 
+            font-size: 16px; font-weight: 600; box-shadow: var(--shadow);
+            appearance: none; background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+            background-repeat: no-repeat; background-position: right 1rem center; background-size: 1em;
+        }
+
+        .counter-display { text-align: center; margin-bottom: 30px; flex-grow: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+        
+        .count-number { 
+            font-size: 110px; font-weight: 800; color: var(--text-main); 
+            line-height: 1; letter-spacing: -3px; 
+            transition: transform 0.1s cubic-bezier(0.175, 0.885, 0.32, 1.275); 
+        }
+        .count-number.pop { transform: scale(1.1); color: var(--primary); }
+        
+        .rounds-display { font-size: 16px; font-weight: 600; color: var(--text-sec); margin-top: 15px; background: var(--card-bg); padding: 6px 16px; border-radius: 20px; border: 1px solid var(--border); }
+        
+        .tap-btn-wrapper { 
+            position: relative; width: 260px; height: 260px; margin: 10px auto; 
+            border-radius: 50%; background: var(--card-bg); padding: 18px;
+            box-shadow: inset 0 4px 10px rgba(0,0,0,0.03), 0 20px 40px var(--primary-glow);
+        }
+        .tap-btn {
+            width: 100%; height: 100%; border-radius: 50%;
+            background: linear-gradient(145deg, var(--primary-light), var(--primary-dark));
+            border: none; color: white; font-size: 36px; font-weight: 800; letter-spacing: 2px;
+            box-shadow: 0 15px 25px rgba(249, 115, 22, 0.4), inset 0 4px 10px rgba(255, 255, 255, 0.4);
+            cursor: pointer; transition: transform 0.1s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.1s;
+            display: flex; justify-content: center; align-items: center; text-transform: uppercase;
+        }
+        .tap-btn:active { 
+            transform: scale(0.93); 
+            box-shadow: 0 5px 15px rgba(249, 115, 22, 0.3), inset 0 6px 15px rgba(0, 0, 0, 0.2); 
+        }
+
+        .reset-btn { margin-top: 30px; background: transparent; color: var(--text-sec); border: 2px solid var(--border); width: auto; padding: 10px 24px; border-radius: 20px; box-shadow: none; font-size: 14px;}
+
+        /* ----------------------------------
+           6. COMPONENTS (Cards, Settings, Stats)
+           ---------------------------------- */
+        .card { background: var(--card-bg); padding: 25px; border-radius: 24px; box-shadow: var(--shadow); border: 1px solid var(--border); margin-bottom: 20px; }
+        
+        .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 25px; }
+        .stat-box { 
+            text-align: left; padding: 20px; background: var(--card-bg); 
+            border-radius: 20px; border: 1px solid var(--border); 
+            box-shadow: var(--shadow); transition: 0.3s;
+            position: relative; overflow: hidden; display: flex; flex-direction: column;
+        }
+        .stat-box .icon { font-size: 24px; color: var(--primary-light); margin-bottom: 12px; opacity: 0.9; }
+        .stat-box h4 { color: var(--text-sec); font-size: 13px; font-weight: 600; margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.5px;}
+        .stat-box p { font-size: 28px; font-weight: 800; color: var(--text-main); line-height: 1; }
+        
+        .stat-box.highlight {
+            grid-column: span 2;
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: white; box-shadow: 0 10px 25px -5px var(--primary-glow); border: none;
+        }
+        .stat-box.highlight .icon { color: rgba(255,255,255,0.9); font-size: 28px;}
+        .stat-box.highlight h4 { color: rgba(255,255,255,0.9); }
+        .stat-box.highlight p { color: white; font-size: 40px;}
+
+        .stat-box.full-width { grid-column: span 2; }
+        
+        .setting-item { display: flex; justify-content: space-between; align-items: center; padding: 18px 0; border-bottom: 1px solid var(--border); font-weight: 500;}
+        .setting-item:last-child { border-bottom: none; }
+        
+        .switch { position: relative; display: inline-block; width: 52px; height: 28px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: var(--border); transition: .4s; border-radius: 34px; }
+        .slider:before { position: absolute; content: ""; height: 20px; width: 20px; left: 4px; bottom: 4px; background-color: white; transition: .4s cubic-bezier(0.4, 0, 0.2, 1); border-radius: 50%; box-shadow: 0 2px 5px rgba(0,0,0,0.2);}
+        input:checked + .slider { background-color: var(--primary); }
+        input:checked + .slider:before { transform: translateX(24px); }
+
+        /* ----------------------------------
+           7. MANTRA LIST (With Edit & Delete)
+           ---------------------------------- */
+        .mantra-item { 
+            display: flex; justify-content: space-between; align-items: center; 
+            padding: 18px 20px; background: var(--card-bg); border-radius: 16px; 
+            margin-bottom: 12px; border: 1px solid var(--border); box-shadow: var(--shadow); transition: 0.2s;
+        }
+        .mantra-item:active { transform: scale(0.98); }
+        .mantra-item .info { flex-grow: 1; overflow: hidden; }
+        .mantra-item .title { font-weight: 700; font-size: 16px; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;}
+        .mantra-item .stats { font-size: 13px; color: var(--text-sec); font-weight: 500; margin-top: 4px;}
+        
+        .mantra-actions { display: flex; gap: 8px; margin-left: 10px; }
+        .action-btn {
+            background: var(--bg-color); border: 1px solid var(--border); 
+            color: var(--text-sec); width: 40px; height: 40px; border-radius: 12px;
+            font-size: 14px; cursor: pointer; transition: 0.2s;
+            display: flex; justify-content: center; align-items: center;
+        }
+        .action-btn:hover { background: var(--border); color: var(--primary); }
+        .action-btn.delete:hover { color: var(--danger); border-color: rgba(239, 68, 68, 0.3); background: rgba(239, 68, 68, 0.1); }
+
+        /* Creator Credit Footer */
+        .creator-credit {
+            text-align: center;
+            margin-top: 40px;
+            margin-bottom: 10px;
+            font-size: 14px;
+            color: var(--text-sec);
+            font-weight: 500;
+        }
+        .creator-credit span {
+            color: var(--primary);
+            font-weight: 700;
+        }
+
+        /* ----------------------------------
+           8. BOTTOM NAVIGATION
+           ---------------------------------- */
+        nav {
+            position: fixed; bottom: 0; left: 0; width: 100%; 
+            background: var(--nav-bg); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+            display: flex; justify-content: space-around; align-items: center;
+            padding: 15px 10px; padding-bottom: calc(15px + env(safe-area-inset-bottom));
+            border-top: 1px solid var(--border); z-index: 100;
+        }
+        .nav-item {
+            color: var(--text-sec); text-align: center; font-size: 20px; cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); flex: 1; padding: 10px 0;
+            border-radius: 16px; margin: 0 5px; display: flex; flex-direction: column; align-items: center; gap: 4px;
+        }
+        .nav-item span { font-size: 11px; font-weight: 600; opacity: 0; transform: translateY(5px); transition: 0.3s; display: none;}
+        .nav-item.active { color: var(--primary); background: rgba(249, 115, 22, 0.1); }
+        .nav-item.active span { opacity: 1; transform: translateY(0); display: block; }
+
+        /* ----------------------------------
+           9. MODALS
+           ---------------------------------- */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.6); backdrop-filter: blur(5px);
+            display: none; justify-content: center; align-items: center; z-index: 1000;
+        }
+        .modal {
+            background: var(--card-bg); padding: 35px 30px; border-radius: 28px;
+            text-align: center; width: 90%; max-width: 360px; box-shadow: 0 25px 50px rgba(0,0,0,0.2);
+            animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1); border: 1px solid var(--border);
+        }
+        .modal h3 { color: var(--text-main); font-size: 22px; font-weight: 800; margin-bottom: 15px; }
+        .modal p { color: var(--text-sec); font-size: 15px; margin-bottom: 25px; line-height: 1.5; }
+        .modal-actions { display: flex; gap: 12px; margin-top: 10px;}
+        .modal-input {
+            width: 100%; padding: 15px; border: 2px solid var(--border); border-radius: 14px;
+            background: var(--bg-color); color: var(--text-main); font-size: 16px; font-weight: 600;
+            outline: none; margin-bottom: 20px; text-align: center;
+        }
+        .modal-input:focus { border-color: var(--primary); }
+    </style>
+</head>
+<body>
+
+    <!-- Splash Screen -->
+    <div id="splash">
+        <div class="splash-brand">BhaktiCount</div>
+        <div class="splash-subtitle">Peaceful Chanting</div>
+    </div>
+
+    <!-- Auth Screen -->
+    <div id="authScreen" class="screen">
+        <div style="flex-grow: 1; display: flex; align-items: center;">
+            <div class="auth-container">
+                <h2 id="authTitle">Create Account</h2>
+                
+                <form id="authForm" onsubmit="event.preventDefault(); handleAuth();">
+                    <div class="input-group">
+                        <i class="fa-solid fa-user"></i>
+                        <input type="text" id="authUsername" placeholder="Enter Username" autocomplete="username" required>
+                    </div>
+                    <div class="input-group">
+                        <i class="fa-solid fa-lock"></i>
+                        <input type="password" id="authPass" placeholder="Enter Password" autocomplete="current-password" required>
+                    </div>
+                    <div id="authError" class="error-msg">Incorrect credentials</div>
+                    <button type="submit" class="btn" id="authBtn">Create Account</button>
+                </form>
+                
+                <div class="auth-switch" onclick="toggleAuthMode()">Already have an account? Login</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main App Container -->
+    <div id="appContainer" style="display: none; height: 100%; flex-direction: column;">
+        
+        <!-- Header -->
+        <header>
+            <div class="greeting">Namaste, <span id="userNameDisplay"></span></div>
+            <div class="streak">
+                <i class="fa-solid fa-fire fire-icon"></i>
+                <span id="streakCount">0</span>
+            </div>
+        </header>
+
+        <!-- Counter Screen -->
+        <div id="counterScreen" class="screen active">
+            <select class="mantra-selector" id="mantraSelect" onchange="switchMantra()"></select>
+            
+            <div class="counter-display">
+                <div class="count-number" id="mainCount">0</div>
+                <div class="rounds-display" id="roundDisplay">Rounds: 0</div>
+            </div>
+
+            <div class="tap-btn-wrapper">
+                <button class="tap-btn" onclick="tapCounter()">TAP</button>
+            </div>
+
+            <div style="text-align: center;">
+                <button class="btn reset-btn" onclick="openModal('resetModal')"><i class="fa-solid fa-rotate-right" style="margin-right:8px;"></i> Reset</button>
+            </div>
+        </div>
+
+        <!-- Mantras Screen -->
+        <div id="mantrasScreen" class="screen">
+            <h2 style="margin-bottom: 20px; font-weight: 800; font-size: 26px;">My Mantras</h2>
+            
+            <form onsubmit="event.preventDefault(); addNewMantra();" style="display: flex; gap: 10px; margin-bottom: 25px;">
+                <input type="text" id="newMantraName" placeholder="New Mantra Name..." style="margin:0; flex-grow: 1; padding-left: 20px;" required autocomplete="off">
+                <button type="submit" class="btn" style="width: auto; margin:0; padding: 0 25px; border-radius: 14px;"><i class="fa-solid fa-plus"></i></button>
+            </form>
+            
+            <div id="mantraList"></div>
+        </div>
+
+        <!-- Stats Screen (Redesigned Professional Layout) -->
+        <div id="statsScreen" class="screen">
+            <h2 style="margin-bottom: 20px; font-weight: 800; font-size: 26px;">Your Journey</h2>
+            
+            <div class="stat-grid">
+                <div class="stat-box highlight">
+                    <div class="icon"><i class="fa-solid fa-calendar-day"></i></div>
+                    <h4>Today's Chants</h4>
+                    <p id="statToday">0</p>
+                </div>
+                <div class="stat-box">
+                    <div class="icon"><i class="fa-solid fa-fire-flame-curved"></i></div>
+                    <h4>Best Day</h4>
+                    <p id="statHighest">0</p>
+                </div>
+                <div class="stat-box">
+                    <div class="icon"><i class="fa-solid fa-rotate"></i></div>
+                    <h4>Total Malas</h4>
+                    <p id="statRounds">0</p>
+                </div>
+                <div class="stat-box full-width">
+                    <div class="icon"><i class="fa-solid fa-infinity"></i></div>
+                    <h4>Lifetime Total Chants</h4>
+                    <p id="statLifetime">0</p>
+                </div>
+            </div>
+
+            <h3 style="margin-top: 10px; margin-bottom: 15px; font-size: 18px; font-weight: 700; color: var(--text-main);">Last 7 Days Activity</h3>
+            <div class="card" style="padding: 15px 15px 5px;">
+                <canvas id="weeklyChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Settings Screen -->
+        <div id="settingsScreen" class="screen">
+            <h2 style="margin-bottom: 20px; font-weight: 800; font-size: 26px;">Settings</h2>
+            <div class="card">
+                <div class="setting-item">
+                    <span><i class="fa-solid fa-moon" style="margin-right:10px; color:var(--text-sec);"></i> Dark Mode</span>
+                    <label class="switch"><input type="checkbox" id="setDark" onchange="toggleSetting('darkMode')"><span class="slider"></span></label>
+                </div>
+                <div class="setting-item">
+                    <span><i class="fa-solid fa-volume-high" style="margin-right:10px; color:var(--text-sec);"></i> Sound Effects</span>
+                    <label class="switch"><input type="checkbox" id="setSound" onchange="toggleSetting('sound')"><span class="slider"></span></label>
+                </div>
+                <div class="setting-item">
+                    <span><i class="fa-solid fa-mobile-screen" style="margin-right:10px; color:var(--text-sec);"></i> Vibration</span>
+                    <label class="switch"><input type="checkbox" id="setVib" onchange="toggleSetting('vibration')"><span class="slider"></span></label>
+                </div>
+                <div class="setting-item">
+                    <span><i class="fa-solid fa-infinity" style="margin-right:10px; color:var(--text-sec);"></i> 108 Mala Mode</span>
+                    <label class="switch"><input type="checkbox" id="set108" onchange="toggleSetting('mode108')"><span class="slider"></span></label>
+                </div>
+            </div>
+            
+            <button class="btn" style="background: rgba(239, 68, 68, 0.1); color: var(--danger); border: none; box-shadow: none;" onclick="logout()"><i class="fa-solid fa-right-from-bracket" style="margin-right:8px;"></i> Logout Account</button>
+            <button class="btn" style="background: transparent; color: var(--text-sec); margin-top: 10px; box-shadow:none;" onclick="openModal('hardResetModal')">Erase All Data</button>
+
+            <!-- Creator Credit Addition -->
+            <div class="creator-credit">
+                Created by <span>Mayank Singh</span>
+            </div>
+        </div>
+
+        <!-- Bottom Navigation -->
+        <nav>
+            <div class="nav-item active" onclick="navTo('counterScreen', this)"><i class="fa-solid fa-circle-dot"></i><span>Jap</span></div>
+            <div class="nav-item" onclick="navTo('mantrasScreen', this)"><i class="fa-solid fa-list"></i><span>Mantras</span></div>
+            <div class="nav-item" onclick="navTo('statsScreen', this)"><i class="fa-solid fa-chart-column"></i><span>Stats</span></div>
+            <div class="nav-item" onclick="navTo('settingsScreen', this)"><i class="fa-solid fa-gear"></i><span>Settings</span></div>
+        </nav>
+    </div>
+
+    <!-- ================= MODALS ================= -->
+
+    <div class="modal-overlay" id="malaModal">
+        <div class="modal">
+            <div style="font-size: 60px; margin-bottom: 10px; animation: scaleUp 0.5s;">🌸</div>
+            <h3>Mala Complete!</h3>
+            <p>You have successfully completed 108 chants. May peace be with you.</p>
+            <button class="btn" onclick="closeModal('malaModal')">Continue Chanting</button>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="resetModal">
+        <div class="modal">
+            <h3>Reset Counter?</h3>
+            <p>Are you sure you want to reset your current mantra count to 0?</p>
+            <div class="modal-actions">
+                <button class="btn" style="background: var(--bg-color); color: var(--text-sec); box-shadow: none;" onclick="closeModal('resetModal')">Cancel</button>
+                <button class="btn" onclick="doResetCount()">Yes, Reset</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="editMantraModal">
+        <div class="modal">
+            <h3>Edit Mantra Name</h3>
+            <form onsubmit="event.preventDefault(); saveEditedMantra();">
+                <input type="text" id="editMantraInput" class="modal-input" required autocomplete="off">
+                <div class="modal-actions">
+                    <button type="button" class="btn" style="background: var(--bg-color); color: var(--text-sec); box-shadow: none;" onclick="closeModal('editMantraModal')">Cancel</button>
+                    <button type="submit" class="btn">Save</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="deleteMantraModal">
+        <div class="modal">
+            <h3>Delete Mantra?</h3>
+            <p>Are you sure you want to permanently delete this mantra and its entire count history?</p>
+            <div class="modal-actions">
+                <button class="btn" style="background: var(--bg-color); color: var(--text-sec); box-shadow: none;" onclick="closeModal('deleteMantraModal')">Cancel</button>
+                <button class="btn" style="background: var(--danger); box-shadow: 0 10px 25px -5px var(--danger-glow);" onclick="confirmDeleteMantra()">Yes, Delete</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="errorModal">
+        <div class="modal">
+            <div style="font-size: 50px; margin-bottom: 10px; color: var(--danger);"><i class="fa-solid fa-circle-exclamation"></i></div>
+            <h3>Action Denied</h3>
+            <p id="errorModalText">You must have at least one active mantra.</p>
+            <button class="btn" style="background: var(--bg-color); color: var(--text-sec); box-shadow: none;" onclick="closeModal('errorModal')">Okay</button>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="hardResetModal">
+        <div class="modal">
+            <h3 style="color: var(--danger);">Erase All Data?</h3>
+            <p>Are you sure you want to completely erase ALL your lifetime data? This action cannot be undone.</p>
+            <div class="modal-actions">
+                <button class="btn" style="background: var(--bg-color); color: var(--text-sec); box-shadow: none;" onclick="closeModal('hardResetModal')">Cancel</button>
+                <button class="btn" style="background: var(--danger); box-shadow: 0 10px 25px -5px var(--danger-glow);" onclick="executeHardReset()">Erase Everything</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- Audio Engine ---
+        let audioCtx;
+        function playBell(isLong = false) {
+            if (!appData.settings.sound) return;
+            try {
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(isLong ? 600 : 800, audioCtx.currentTime);
+                if(isLong) osc.frequency.exponentialRampToValueAtTime(300, audioCtx.currentTime + 2.5);
+
+                gain.gain.setValueAtTime(1, audioCtx.currentTime);
+                const duration = isLong ? 2.5 : 0.5;
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+                
+                osc.start(audioCtx.currentTime);
+                osc.stop(audioCtx.currentTime + duration);
+            } catch (e) { console.warn("Audio not supported"); }
+        }
+
+        // --- PWA Setup ---
+        function setupPWA() {
+            const pwaIconSVG = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%23f97316'/><circle cx='50' cy='50' r='30' fill='none' stroke='white' stroke-width='8'/><circle cx='50' cy='50' r='15' fill='white'/></svg>";
+            const manifest = {
+                name: "BhaktiCount", short_name: "BhaktiCount", display: "standalone",
+                background_color: "#ffffff", theme_color: "#f97316",
+                icons:[{ src: "data:image/svg+xml;utf8," + pwaIconSVG, sizes: "192x192", type: "image/svg+xml", purpose: "any maskable" }]
+            };
+            const manifestBlob = new Blob([JSON.stringify(manifest)], {type: 'application/json'});
+            document.getElementById('manifest-link').href = URL.createObjectURL(manifestBlob);
+            const swCode = `self.addEventListener('install', e => self.skipWaiting()); self.addEventListener('activate', e => self.clients.claim()); self.addEventListener('fetch', e => { e.respondWith(fetch(e.request).catch(() => new Response('App Offline.'))); });`;
+            const swBlob = new Blob([swCode], {type: 'application/javascript'});
+            if ('serviceWorker' in navigator) { navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(console.error); }
+        }
+
+        // --- State ---
+        let isLoginMode = false; 
+        let currentUser = null;
+        let appData = {};
+        let chartInstance = null;
+        let editingMantraId = null;
+        let deletingMantraId = null;
+
+        const defaultData = {
+            settings: { darkMode: false, sound: true, vibration: true, mode108: true },
+            mantras:[ { id: 1, name: "Om Namah Shivaya", count: 0, rounds: 0 } ],
+            currentMantraId: 1, history: {}, streak: 0, lastActiveDate: null, lifetime: 0, highestDay: 0, totalRounds: 0
+        };
+
+        function escapeHTML(str) { return str.replace(/[&<>'"]/g, tag => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag])); }
+        function getTodayStr() { return new Date().toLocaleDateString('en-CA'); }
+
+        // --- Initialization ---
+        window.onload = () => {
+            setupPWA();
+            setTimeout(() => {
+                const splash = document.getElementById('splash');
+                splash.style.transform = 'scale(1.1)'; splash.style.opacity = '0';
+                setTimeout(() => { splash.style.display = 'none'; checkAuth(); }, 800);
+            }, 2500);
+        };
+
+        // --- Auth ---
+        function checkAuth() {
+            currentUser = localStorage.getItem('bhakti_v4_user');
+            if(currentUser) {
+                loadUserData(); document.getElementById('authScreen').classList.remove('active');
+                document.getElementById('appContainer').style.display = 'flex';
+                document.getElementById('userNameDisplay').innerText = currentUser;
+                updateStreak(); updateUI();
+            } else {
+                document.getElementById('authScreen').classList.add('active');
+                document.getElementById('appContainer').style.display = 'none';
+                let users = JSON.parse(localStorage.getItem('bhakti_v4_usersDB') || '{}');
+                isLoginMode = Object.keys(users).length > 0;
+                updateAuthUI();
+            }
+        }
+
+        function updateAuthUI() {
+            document.getElementById('authTitle').innerText = isLoginMode ? "Welcome Back" : "Create Account";
+            document.getElementById('authBtn').innerText = isLoginMode ? "Login securely" : "Create Account";
+            document.querySelector('.auth-switch').innerText = isLoginMode ? "New here? Create Account" : "Already have an account? Login";
+            document.getElementById('authError').style.display = 'none';
+        }
+
+        function toggleAuthMode() {
+            isLoginMode = !isLoginMode; updateAuthUI();
+            document.getElementById('authUsername').value = ''; document.getElementById('authPass').value = '';
+        }
+
+        function handleAuth() {
+            const username = document.getElementById('authUsername').value.trim();
+            const pass = document.getElementById('authPass').value.trim();
+            const errorEl = document.getElementById('authError');
+            if(!username || !pass) { errorEl.innerText = "Please enter Username and Password"; errorEl.style.display = 'block'; return; }
+            let users = JSON.parse(localStorage.getItem('bhakti_v4_usersDB') || '{}');
+            if(isLoginMode) {
+                if(users[username] === pass) loginUser(username); 
+                else { errorEl.innerText = "Incorrect Username or Password"; errorEl.style.display = 'block'; }
+            } else {
+                if(users[username]) { errorEl.innerText = "Username exists! Please Login."; errorEl.style.display = 'block'; } 
+                else { users[username] = pass; localStorage.setItem('bhakti_v4_usersDB', JSON.stringify(users)); loginUser(username); }
+            }
+        }
+
+        function loginUser(username) {
+            localStorage.setItem('bhakti_v4_user', username); currentUser = username;
+            loadUserData(); document.getElementById('authScreen').classList.remove('active');
+            document.getElementById('appContainer').style.display = 'flex';
+            document.getElementById('userNameDisplay').innerText = username;
+            document.getElementById('authUsername').value = ''; document.getElementById('authPass').value = '';
+            updateStreak(); updateUI();
+        }
+
+        function logout() { localStorage.removeItem('bhakti_v4_user'); location.reload(); }
+
+        // --- Data Management ---
+        function loadUserData() {
+            const saved = localStorage.getItem(`bhakti_v4_data_${currentUser}`);
+            appData = saved ? JSON.parse(saved) : JSON.parse(JSON.stringify(defaultData));
+            applyTheme();
+        }
+        function saveUserData() { localStorage.setItem(`bhakti_v4_data_${currentUser}`, JSON.stringify(appData)); }
+
+        // --- Logic & UI ---
+        function updateStreak() {
+            const today = getTodayStr(); const lastActive = appData.lastActiveDate;
+            if (lastActive !== today) {
+                if (lastActive) {
+                    let diff = (new Date(today) - new Date(lastActive)) / (1000 * 60 * 60 * 24);
+                    if (diff === 1) appData.streak += 1; else if (diff > 1) appData.streak = 1; 
+                } else appData.streak = 1;
+                appData.lastActiveDate = today;
+                if(!appData.history[today]) appData.history[today] = 0;
+                saveUserData();
+            }
+            document.getElementById('streakCount').innerText = appData.streak;
+        }
+
+        function getCurrentMantra() { 
+            let m = appData.mantras.find(m => m.id === appData.currentMantraId);
+            if(!m && appData.mantras.length > 0) { appData.currentMantraId = appData.mantras[0].id; m = appData.mantras[0]; }
+            return m;
+        }
+
+        function updateUI() {
+            const m = getCurrentMantra();
+            if(m) {
+                document.getElementById('mainCount').innerText = m.count;
+                let roundsText = `Rounds: ${m.rounds}`;
+                if(appData.settings.mode108) roundsText += `  •  Mala: ${m.count}/108`;
+                document.getElementById('roundDisplay').innerText = roundsText;
+            }
+
+            const sel = document.getElementById('mantraSelect'); sel.innerHTML = '';
+            appData.mantras.forEach(ma => {
+                let opt = document.createElement('option');
+                opt.value = ma.id; opt.innerText = ma.name;
+                if(ma.id === appData.currentMantraId) opt.selected = true;
+                sel.appendChild(opt);
+            });
+
+            document.getElementById('setDark').checked = appData.settings.darkMode;
+            document.getElementById('setSound').checked = appData.settings.sound;
+            document.getElementById('setVib').checked = appData.settings.vibration;
+            document.getElementById('set108').checked = appData.settings.mode108;
+            
+            renderMantraList(); renderStatsUI();
+        }
+
+        // --- Tapping ---
+        function tapCounter() {
+            const m = getCurrentMantra(); if(!m) return;
+            m.count++;
+            
+            const today = getTodayStr();
+            appData.history[today] = (appData.history[today] || 0) + 1;
+            appData.lifetime++;
+            if(appData.history[today] > appData.highestDay) appData.highestDay = appData.history[today];
+
+            const numEl = document.getElementById('mainCount');
+            numEl.classList.remove('pop'); void numEl.offsetWidth; numEl.classList.add('pop');
+            setTimeout(() => numEl.classList.remove('pop'), 150);
+
+            if(appData.settings.vibration && navigator.vibrate) navigator.vibrate(40);
+            playBell(false);
+
+            if(appData.settings.mode108 && m.count >= 108) {
+                m.rounds++; m.count = 0; appData.totalRounds++;
+                setTimeout(() => {
+                    if(appData.settings.vibration && navigator.vibrate) navigator.vibrate([100, 50, 100, 50, 200]);
+                    playBell(true); openModal('malaModal');
+                }, 300);
+            }
+            saveUserData(); updateUI();
+        }
+
+        // --- Mantra Editor Management ---
+        function switchMantra() { appData.currentMantraId = parseInt(document.getElementById('mantraSelect').value); saveUserData(); updateUI(); }
+
+        function addNewMantra() {
+            const input = document.getElementById('newMantraName');
+            const name = input.value.trim();
+            if(!name) return;
+            const newId = appData.mantras.length > 0 ? Math.max(...appData.mantras.map(m=>m.id)) + 1 : 1;
+            appData.mantras.push({ id: newId, name: name, count: 0, rounds: 0 });
+            input.value = ''; appData.currentMantraId = newId; input.blur(); 
+            saveUserData(); updateUI();
+        }
+
+        function triggerEditMantra(id) {
+            editingMantraId = id; const m = appData.mantras.find(x => x.id === id); if(!m) return;
+            document.getElementById('editMantraInput').value = m.name; openModal('editMantraModal');
+             setTimeout(() => document.getElementById('editMantraInput').focus(), 100);
+        }
+
+        function saveEditedMantra() {
+            const newName = document.getElementById('editMantraInput').value.trim();
+            if(newName && editingMantraId) {
+                const m = appData.mantras.find(x => x.id === editingMantraId);
+                if(m) m.name = newName; saveUserData(); updateUI();
+            }
+            closeModal('editMantraModal');
+        }
+
+        function triggerDeleteMantra(id) {
+            if(appData.mantras.length <= 1) { openModal('errorModal'); return; }
+            deletingMantraId = id; openModal('deleteMantraModal');
+        }
+
+        function confirmDeleteMantra() {
+            if(deletingMantraId) {
+                appData.mantras = appData.mantras.filter(x => x.id !== deletingMantraId);
+                if(appData.currentMantraId === deletingMantraId) { appData.currentMantraId = appData.mantras[0].id; }
+                saveUserData(); updateUI();
+            }
+            closeModal('deleteMantraModal');
+        }
+
+        function renderMantraList() {
+            const list = document.getElementById('mantraList'); list.innerHTML = '';
+            appData.mantras.forEach(m => {
+                list.innerHTML += `
+                    <div class="mantra-item">
+                        <div class="info">
+                            <div class="title">${escapeHTML(m.name)}</div>
+                            <div class="stats">Count: ${m.count} • Rounds: ${m.rounds}</div>
+                        </div>
+                        <div class="mantra-actions">
+                            <button onclick="triggerEditMantra(${m.id})" class="action-btn"><i class="fa-solid fa-pen"></i></button>
+                            <button onclick="triggerDeleteMantra(${m.id})" class="action-btn delete"><i class="fa-solid fa-trash"></i></button>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        // --- Stats Dashboard ---
+        function renderStatsUI() {
+            const today = getTodayStr();
+            document.getElementById('statToday').innerText = (appData.history[today] || 0).toLocaleString();
+            document.getElementById('statLifetime').innerText = appData.lifetime.toLocaleString();
+            document.getElementById('statHighest').innerText = appData.highestDay.toLocaleString();
+            document.getElementById('statRounds').innerText = appData.totalRounds.toLocaleString();
+
+            const ctx = document.getElementById('weeklyChart').getContext('2d');
+            let labels =[]; let data =[];
+            for(let i=6; i>=0; i--) {
+                let d = new Date(); d.setDate(d.getDate() - i);
+                let dateStr = d.toLocaleDateString('en-CA');
+                labels.push(d.toLocaleDateString('en-US', {weekday:'short'}));
+                data.push(appData.history[dateStr] || 0);
+            }
+
+            if(chartInstance) chartInstance.destroy();
+            const isDark = appData.settings.darkMode;
+            Chart.defaults.color = isDark ? '#94a3b8' : '#64748b'; Chart.defaults.font.family = "'Poppins', sans-serif";
+
+            chartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: { labels: labels, datasets:[{ label: 'Chants', data: data, backgroundColor: '#f97316', borderRadius: 6, borderSkipped: 'bottom' }] },
+                options: {
+                    responsive: true,
+                    scales: { 
+                        y: { beginAtZero: true, grid: { color: isDark ? '#334155' : '#e2e8f0' }, border: {display: false} }, 
+                        x: { grid: { display: false }, border: {display: false} } 
+                    },
+                    plugins: { legend: { display: false } }
+                }
+            });
+        }
+
+        function toggleSetting(key) { appData.settings[key] = !appData.settings[key]; if(key === 'darkMode') applyTheme(); saveUserData(); updateUI(); }
+        function applyTheme() { if(appData.settings.darkMode) document.body.classList.add('dark-mode'); else document.body.classList.remove('dark-mode'); if(chartInstance) renderStatsUI(); }
+
+        function navTo(screenId, el) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            document.getElementById(screenId).classList.add('active'); el.classList.add('active');
+            if(screenId === 'statsScreen') renderStatsUI(); window.scrollTo({top: 0, behavior: 'smooth'});
+        }
+
+        // --- Modals Management ---
+        function openModal(id) { document.getElementById(id).style.display = 'flex'; }
+        function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+        
+        function doResetCount() { const m = getCurrentMantra(); if(m) { m.count = 0; saveUserData(); updateUI(); } closeModal('resetModal'); }
+        function executeHardReset() { localStorage.removeItem(`bhakti_v4_data_${currentUser}`); loadUserData(); updateUI(); closeModal('hardResetModal'); }
+    </script>
+</body>
+</html>
+
